@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>बिहार दारोगा - 30 प्रश्न मिश्रित अभ्यास परीक्षा</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for mobile responsiveness and aesthetics */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7f9;
+        }
+        .container-wrapper {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+        .quiz-card {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .question-option:hover {
+            background-color: #f0f4f8;
+        }
+        /* Style for the detailed result view for printing (PDF Mode) */
+        @media print {
+            body {
+                background-color: white;
+            }
+            .no-print {
+                display: none;
+            }
+            .result-container {
+                box-shadow: none !important;
+                border: 1px solid #ccc;
+            }
+        }
+        /* Math/LaTeX styling (for Math questions) */
+        .math-expr {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1e40af;
+        }
+        
+    </style>
+</head>
+<body>
+
+<div class="container-wrapper">
+    <!-- Header/Timer Section -->
+    <div id="header" class="quiz-card p-4 sticky top-0 z-10 bg-white border-b-4 border-indigo-500">
+        <h1 class="text-2xl font-extrabold text-gray-800 text-center">बिहार दारोगा अभ्यास परीक्षा</h1>
+        <div id="timerDisplay" class="text-xl font-bold text-center mt-2 text-red-600">
+            समय शेष: 25:00
+        </div>
+        <p class="text-sm text-center text-gray-500 mt-1">30 प्रश्न | 25 मिनट</p>
+    </div>
+
+    <!-- Quiz Content Section -->
+    <div id="quizContainer" class="mt-4">
+        <!-- Questions will be injected here by JavaScript -->
+        <div class="text-center p-12">
+            <p class="text-gray-600">प्रश्न लोड हो रहे हैं...</p>
+        </div>
+    </div>
+
+    <!-- Submission Button -->
+    <div id="submitSection" class="text-center mt-6 mb-12 no-print">
+        <button onclick="submitQuiz()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition duration-300 transform hover:scale-105">
+            परीक्षा समाप्त करें और परिणाम देखें
+        </button>
+        <p id="submitMessage" class="mt-4 text-sm font-semibold text-gray-500"></p>
+    </div>
+
+    <!-- Result Section (Initially Hidden) -->
+    <div id="resultContainer" class="hidden mt-4 result-container">
+        <!-- Results will be injected here -->
+    </div>
+</div>
+
+<script>
+    // ----------------------------------------------------------------------
+    // 1. Question Data Definition (30 Questions - Mixed)
+    // ----------------------------------------------------------------------
+
+    const QUESTIONS = [
+        // --- 15 GK Questions ---
+        { qid: 1, type: "GK", question: "भारत में 'पंचवर्षीय योजना' (Five-Year Plans) को अंतिम स्वीकृति कौन प्रदान करता था?", answer: "राष्ट्रीय विकास परिषद", options: ["योजना आयोग", "राष्ट्रीय विकास परिषद", "वित्त मंत्रालय", "संसद"], explanation: "योजना आयोग द्वारा तैयार किए गए पंचवर्षीय योजनाओं के मसौदे को राष्ट्रीय विकास परिषद (NDC) द्वारा अंतिम मंजूरी दी जाती थी।" },
+        { qid: 2, type: "GK", question: "भारतीय संविधान के किस अनुच्छेद के तहत 'जीवन का अधिकार' (Right to Life) दिया गया है?", answer: "अनुच्छेद 21", options: ["अनुच्छेद 19", "अनुच्छेद 21", "अनुच्छेद 14", "अनुच्छेद 32"], explanation: "अनुच्छेद 21 प्रत्येक व्यक्ति को जीवन और व्यक्तिगत स्वतंत्रता का अधिकार प्रदान करता है।" },
+        { qid: 3, type: "GK", question: "संविधान के किस भाग में 'राज्य के नीति निदेशक तत्व' (DPSP) शामिल हैं?", answer: "भाग IV", options: ["भाग II", "भाग III", "भाग IV", "भाग V"], explanation: "भारतीय संविधान का भाग IV (अनुच्छेद 36 से 51) राज्य के नीति निदेशक तत्वों से संबंधित है।" },
+        { qid: 4, type: "GK", question: "स्वेज नहर किन दो सागरों को जोड़ती है?", answer: "भूमध्य सागर और लाल सागर", options: ["अरब सागर और लाल सागर", "भूमध्य सागर और काला सागर", "भूमध्य सागर और लाल सागर", "लाल सागर और हिन्द महासागर"], explanation: "स्वेज नहर एक कृत्रिम जलमार्ग है जो भूमध्य सागर और लाल सागर को जोड़कर एशिया और यूरोप के बीच की दूरी कम करती है।" },
+        { qid: 5, type: "GK", question: "भारत में 'पीली क्रांति' (Yellow Revolution) का संबंध किस फसल के उत्पादन से है?", answer: "तिलहन", options: ["गेहूँ", "तिलहन", "मछली", "दूध"], explanation: "पीली क्रांति का उद्देश्य तिलहन (Oilseeds), जैसे सरसों और सूरजमुखी, के उत्पादन में आत्मनिर्भरता प्राप्त करना था।" },
+        { qid: 6, type: "GK", question: "अंतर्राष्ट्रीय न्यायालय (ICJ) का मुख्यालय कहाँ स्थित है?", answer: "द हेग (नीदरलैंड)", options: ["न्यूयॉर्क (USA)", "जिनेवा (स्विट्जरलैंड)", "लंदन (UK)", "द हेग (नीदरलैंड)"], explanation: "अंतर्राष्ट्रीय न्यायालय का मुख्यालय पीस पैलेस, द हेग, नीदरलैंड्स में स्थित है।" },
+        { qid: 7, type: "GK", question: "‘आनंद मठ’ उपन्यास के लेखक कौन हैं?", answer: "बंकिम चंद्र चटर्जी", options: ["रवीन्द्रनाथ टैगोर", "बंकिम चंद्र चटर्जी", "शरतचंद्र चट्टोपाध्याय", "जयशंकर प्रसाद"], explanation: "बंकिम चंद्र चटर्जी द्वारा लिखित 'आनंद मठ' से ही भारत का राष्ट्रीय गीत 'वंदे मातरम्' लिया गया है।" },
+        { qid: 8, type: "GK", question: "अशोक के शिलालेखों को पढ़ने वाला प्रथम अंग्रेज कौन था?", answer: "जेम्स प्रिंसेप", options: ["जॉन मार्शल", "जेम्स प्रिंसेप", "विलियम जोंस", "कनिंघम"], explanation: "जेम्स प्रिंसेप ने 1837 में पहली बार अशोक के शिलालेखों को पढ़ा।" },
+        { qid: 9, type: "GK", question: "निम्नलिखित में से भारत का सर्वोच्च नागरिक सम्मान कौन सा है?", answer: "भारतरत्न", options: ["पद्म विभूषण", "पद्म भूषण", "भारतरत्न", "परमवीर चक्र"], explanation: "भारतरत्न भारत गणराज्य का सर्वोच्च नागरिक सम्मान है।" },
+        { qid: 10, type: "GK", question: "महात्मा बुद्ध ने अपना प्रथम उपदेश कहाँ दिया था?", answer: "सारनाथ", options: ["बोधगया", "कुशीनगर", "राजगृह", "सारनाथ"], explanation: "महात्मा बुद्ध ने ज्ञान प्राप्ति के बाद अपना पहला उपदेश सारनाथ में दिया, जिसे 'धर्मचक्र प्रवर्तन' कहा जाता है।" },
+        { qid: 11, type: "GK", question: "किस विटामिन की कमी से 'स्कर्वी' रोग होता है?", answer: "विटामिन C", options: ["विटामिन B", "विटामिन C", "विटामिन A", "विटामिन D"], explanation: "स्कर्वी रोग विटामिन C (एस्कॉर्बिक एसिड) की कमी से होता है।" },
+        { qid: 12, type: "GK", question: "किस गवर्नर जनरल पर महाभियोग का मुकदमा चलाया गया था?", answer: "वॉरेन हेस्टिंग्स", options: ["लॉर्ड क्लाइव", "वॉरेन हेस्टिंग्स", "लॉर्ड कार्नवालिस", "लॉर्ड वेलेस्ली"], explanation: "वॉरेन हेस्टिंग्स पर उनके कार्यकाल की समाप्ति के बाद महाभियोग का मुकदमा चलाया गया था, हालांकि वे बरी हो गए थे।" },
+        { qid: 13, type: "GK", question: "ग्रेनाइट किस प्रकार की चट्टान है?", answer: "आग्नेय चट्टान (Igneous)", options: ["आग्नेय चट्टान (Igneous)", "कायांतरित चट्टान (Metamorphic)", "अवसादी चट्टान (Sedimentary)", "ज्वालामुखी चट्टान (Volcanic)"], explanation: "ग्रेनाइट एक अंतर्वेधी आग्नेय चट्टान है जो मैग्मा के ठंडा होने से बनती है।" },
+        { qid: 14, type: "GK", question: "किस देश को 'हजार झीलों की भूमि' कहा जाता है?", answer: "फिनलैंड", options: ["कनाडा", "आयरलैंड", "फिनलैंड", "नॉर्वे"], explanation: "फिनलैंड में हज़ारों झीलें हैं, इसलिए इसे 'हजार झीलों की भूमि' (Land of a Thousand Lakes) कहा जाता है।" },
+        { qid: 15, type: "GK", question: "भारत में पहली बार जनगणना किस वर्ष हुई थी?", answer: "1872", options: ["1881", "1872", "1901", "1891"], explanation: "भारत में पहली जनगणना 1872 में लॉर्ड मेयो के शासनकाल में हुई थी। नियमित जनगणना 1881 में शुरू हुई।" },
+
+        // --- 5 GS (General Science) Questions ---
+        { qid: 16, type: "GS", question: "कार्य (Work) का मात्रक (Unit) क्या है?", answer: "जूल", options: ["न्यूटन", "वॉट", "जूल", "पास्कल"], explanation: "कार्य एक ऊर्जा का रूप है और इसका SI मात्रक जूल (Joule) है।" },
+        { qid: 17, type: "GS", question: "नींबू (Lemon) में मुख्य रूप से कौन सा अम्ल (Acid) पाया जाता है?", answer: "सिट्रिक अम्ल", options: ["लैक्टिक अम्ल", "एसीटिक अम्ल", "सिट्रिक अम्ल", "टार्टरिक अम्ल"], explanation: "नींबू, संतरा और अन्य खट्टे फलों में प्रमुखता से सिट्रिक अम्ल पाया जाता है।" },
+        { qid: 18, type: "GS", question: "पौधों में जल का संवहन (Transport) किस ऊतक (Tissue) द्वारा होता है?", answer: "जाइलम (Xylem)", options: ["फ्लोएम (Phloem)", "जाइलम (Xylem)", "स्केलेरेनकाइमा", "पैरेनकाइमा"], explanation: "जाइलम ऊतक पौधों की जड़ों से पानी और खनिजों को पत्तियों और अन्य भागों तक पहुंचाता है।" },
+        { qid: 19, type: "GS", question: "मानव शरीर की सबसे लंबी हड्डी कौन सी है?", answer: "फीमर", options: ["टिबिया", "फीमर", "स्टेपीज", "उल्ना"], explanation: "फीमर (जांघ की हड्डी) मानव शरीर की सबसे लंबी हड्डी है।" },
+        { qid: 20, type: "GS", question: "प्रकाश वर्ष (Light Year) किसका मात्रक है?", answer: "दूरी", options: ["समय", "प्रकाश की तीव्रता", "दूरी", "ऊर्जा"], explanation: "प्रकाश वर्ष बहुत बड़ी खगोलीय दूरियों को मापने की इकाई है।" },
+
+        // --- 5 Hindi Questions ---
+        { qid: 21, type: "Hindi", question: "‘विद्यालय’ शब्द का सही संधि-विच्छेद क्या है?", answer: "विद्या + आलय", options: ["विद्या + लय", "विद्या + आलय", "वि + द्यालय", "विद्याल + य"], explanation: "यह दीर्घ संधि का सही विच्छेद है, जहाँ 'आ' और 'आ' मिलकर दीर्घ 'आ' बनाते हैं। ('विद्या' का अर्थ ज्ञान, 'आलय' का अर्थ घर)।" },
+        { qid: 22, type: "Hindi", question: "‘दशानन’ (दस हैं आनन जिसके) में कौन सा समास है?", answer: "बहुब्रीहि समास", options: ["द्विगु समास", "बहुब्रीहि समास", "कर्मधारय समास", "तत्पुरुष समास"], explanation: "बहुब्रीहि समास में कोई भी पद प्रधान नहीं होता, बल्कि यह किसी तीसरे अर्थ (यहाँ रावण) का बोध कराता है।" },
+        { qid: 23, type: "Hindi", question: "‘उत्कर्ष’ का सही विलोम शब्द क्या है?", answer: "अपकर्ष", options: ["अपयश", "अपकार", "अपकर्ष", "उदय"], explanation: "उत्कर्ष का अर्थ उन्नति या ऊपर उठना, और अपकर्ष का अर्थ अवनति या नीचे गिरना होता है।" },
+        { qid: 24, type: "Hindi", question: "निम्नलिखित में से कौन सा शब्द ‘अग्नि’ का पर्यायवाची नहीं है?", answer: "समीर", options: ["पावक", "अनल", "समीर", "दहन"], explanation: "समीर का अर्थ 'वायु' या 'हवा' होता है, इसलिए यह अग्नि का पर्यायवाची नहीं है।" },
+        { qid: 25, type: "Hindi", question: "निम्नलिखित में से शुद्ध वर्तनी वाला शब्द कौन सा है?", answer: "परीक्षा", options: ["परिक्षा", "परीक्षा", "परिछा", "पारीक्षा"], explanation: "यह 'परीक्षा' शब्द की शुद्ध वर्तनी है।" },
+
+        // --- 3 Math Questions ---
+        { qid: 26, type: "Math", question: "किस वार्षिक साधारण ब्याज की दर से कोई धनराशि 5 वर्षों में स्वयं की दुगुनी हो जाएगी?", answer: "20%", options: ["10%", "15%", "20%", "25%"], explanation: "दुगुनी होने का अर्थ है कि ब्याज मूलधन (100%) के बराबर होगा। दर = (ब्याज × 100) / (मूलधन × समय) = (100 × 100) / (100 × 5) = 20%।" },
+        { qid: 27, type: "Math", question: "यदि $A:B = 3:4$ और $B:C = 8:9$ है, तो $A:C$ का मान ज्ञात कीजिए।", answer: "2:3", options: ["2:3", "6:9", "3:2", "1:2"], explanation: "A:C = (A/B) × (B/C) = (3/4) × (8/9) = 24/36 = 2/3 (या 2:3)।" },
+        { qid: 28, type: "Math", question: "यदि किसी संख्या में 20% की वृद्धि की जाती है, और फिर परिणामी संख्या में 20% की कमी की जाती है, तो संख्या में कुल प्रतिशत परिवर्तन क्या होगा?", answer: "4% की कमी", options: ["0% परिवर्तन", "4% की वृद्धि", "4% की कमी", "2% की कमी"], explanation: "समतुल्य प्रतिशत परिवर्तन $x+y+\\frac{xy}{100}$ सूत्र से: $20-20-\\frac{20 \\times 20}{100} = -4 \\%$, जिसका अर्थ है $4 \\%$ की कमी।" },
+
+        // --- 2 English Questions ---
+        { qid: 29, type: "English", question: "Choose the correct antonym for the word **'FRUGAL'**.", answer: "Extravagant", options: ["Miserly", "Extravagant", "Thrifty", "Cautious"], explanation: "Frugal का अर्थ मितव्ययी (कम खर्च करने वाला) है। Extravagant का अर्थ खर्चीला है, जो इसका सही विलोम है।" },
+        { qid: 30, type: "English", question: "Identify the part of the sentence that has an error: \"Neither the captain (A) nor his players (B) is interested (C) in winning the match (D).\"", answer: "(C) is interested", options: ["(A) Neither the captain", "(B) nor his players", "(C) is interested", "(D) in winning the match"], explanation: "Neither...nor के नियम के अनुसार, क्रिया (verb) अपने निकटतम कर्ता 'players' के अनुसार होनी चाहिए, इसलिए 'is' के स्थान पर 'are' का प्रयोग होना चाहिए।" }
+    ];
+
+    // ----------------------------------------------------------------------
+    // 2. Global Variables and Timer Setup
+    // ----------------------------------------------------------------------
+
+    const TIME_LIMIT_MINUTES = 25; // 25 मिनट का समय
+    const TIME_LIMIT_SECONDS = TIME_LIMIT_MINUTES * 60;
+    let timeRemaining = TIME_LIMIT_SECONDS;
+    let timerInterval;
+    let quizSubmitted = false;
+    const userAnswers = {};
+
+    const timerDisplay = document.getElementById('timerDisplay');
+    const quizContainer = document.getElementById('quizContainer');
+    const resultContainer = document.getElementById('resultContainer');
+    const submitMessage = document.getElementById('submitMessage');
+
+    // Email to which results will be submitted (Securely hidden from UI)
+    // NOTE: Replace "gaurijha1511@gmail.com" with your actual submit.co endpoint if needed.
+    const SUBMIT_EMAIL = "gaurijha1511@gmail.com"; 
+    const SUBMIT_URL = `https://submit.co/api?to=${encodeURIComponent(SUBMIT_EMAIL)}`;
+
+    // ----------------------------------------------------------------------
+    // 3. Core Functions
+    // ----------------------------------------------------------------------
+
+    /**
+     * रेंडर करता है और टाइमर शुरू करता है।
+     */
+    function initializeQuiz() {
+        renderQuestions();
+        startTimer();
+    }
+
+    /**
+     * प्रश्नों को HTML में इंजेक्ट करता है।
+     */
+    function renderQuestions() {
+        let html = '';
+        QUESTIONS.forEach(q => {
+            html += `
+                <div class="quiz-card" id="q${q.qid}">
+                    <p class="text-sm font-semibold text-indigo-500 mb-1">प्रश्न ${q.qid} (${q.type})</p>
+                    <p class="text-lg font-bold text-gray-800 mb-4">${q.question}</p>
+                    <div class="space-y-3">
+            `;
+            // Shuffle options to prevent answer predictability
+            const shuffledOptions = shuffleArray([...q.options]);
+
+            shuffledOptions.forEach((option, index) => {
+                const inputId = `q${q.qid}o${index}`;
+                html += `
+                    <label for="${inputId}" class="question-option flex items-center p-3 border border-gray-200 rounded-lg cursor-pointer transition duration-150">
+                        <input type="radio" id="${inputId}" name="q${q.qid}" value="${option}" class="text-indigo-600 focus:ring-indigo-500 h-4 w-4"
+                                onchange="recordAnswer(${q.qid}, this.value)">
+                        <span class="ml-3 text-gray-700">${option}</span>
+                    </label>
+                `;
+            });
+
+            html += `
+                    </div>
+                </div>
+            `;
+        });
+        quizContainer.innerHTML = html;
+
+        // Load MathJax for rendering LaTeX/Math equations (only for math questions)
+        const mathQuestionsExist = QUESTIONS.some(q => q.type === 'Math');
+        if (mathQuestionsExist) {
+            loadMathJax();
+        }
+    }
+    
+    /**
+     * MathJax को लोड करता है (गणित के प्रश्नों के लिए)।
+     */
+    function loadMathJax() {
+        const script = document.createElement('script');
+        script.type = 'text/javascript';
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-MML-AM_CHTML';
+        script.onload = () => {
+             // MathJax configuration (for inline $...$ and display $$...$$)
+            MathJax.Hub.Config({
+                tex2jax: {inlineMath: [['$','$'], ['\\(','\\)']], displayMath: [['$$','$$'], ['\\[','\\]']]},
+                "HTML-CSS": { linebreaks: { automatic: true } },
+                SVG: { linebreaks: { automatic: true } }
+            });
+            MathJax.Hub.Queue(["Typeset", MathJax.Hub]);
+        };
+        document.head.appendChild(script);
+    }
+
+    /**
+     * विकल्पों को फेरबदल (shuffle) करता है।
+     */
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    /**
+     * उपयोगकर्ता के उत्तर को रिकॉर्ड करता है।
+     */
+    window.recordAnswer = function(qid, answer) {
+        userAnswers[qid] = answer;
+    }
+
+    /**
+     * टाइमर शुरू करता है।
+     */
+    function startTimer() {
+        timerInterval = setInterval(() => {
+            if (timeRemaining <= 0) {
+                clearInterval(timerInterval);
+                timerDisplay.textContent = "समय समाप्त!";
+                submitQuiz(true); // Auto-submit when time is up
+                return;
+            }
+            timeRemaining--;
+            const minutes = String(Math.floor(timeRemaining / 60)).padStart(2, '0');
+            const seconds = String(timeRemaining % 60).padStart(2, '0');
+            timerDisplay.textContent = `समय शेष: ${minutes}:${seconds}`;
+
+            if (timeRemaining <= 60) {
+                timerDisplay.classList.add('text-yellow-600');
+            }
+            if (timeRemaining <= 10) {
+                timerDisplay.classList.remove('text-yellow-600');
+                timerDisplay.classList.add('text-red-700', 'font-extrabold');
+            }
+
+        }, 1000);
+    }
+
+    /**
+     * क्विज सबमिट करता है, स्कोर कैलकुलेट करता है, और रिजल्ट डिस्प्ले करता है।
+     */
+    window.submitQuiz = function(isAutoSubmit = false) {
+        if (quizSubmitted) return;
+        quizSubmitted = true;
+        clearInterval(timerInterval);
+
+        const endTime = TIME_LIMIT_SECONDS - timeRemaining;
+        const finalTimeMinutes = String(Math.floor(endTime / 60)).padStart(2, '0');
+        const finalTimeSeconds = String(endTime % 60).padStart(2, '0');
+        const timeTaken = `${finalTimeMinutes}:${finalTimeSeconds}`;
+
+        let correctCount = 0;
+        let attemptedCount = Object.keys(userAnswers).length;
+
+        QUESTIONS.forEach(q => {
+            if (userAnswers[q.qid] === q.answer) {
+                correctCount++;
+            }
+        });
+
+        const score = correctCount;
+        const totalQuestions = QUESTIONS.length;
+        const incorrectCount = attemptedCount - correctCount;
+        const unattemptedCount = totalQuestions - attemptedCount;
+
+
+        // 1. Send Results to Email (submit.co)
+        sendResultsToEmail(score, totalQuestions, timeTaken, isAutoSubmit);
+
+        // 2. Display Detailed Results
+        displayResults(score, totalQuestions, timeTaken, attemptedCount, incorrectCount, unattemptedCount);
+
+        // Hide quiz and submit button
+        document.getElementById('quizContainer').classList.add('hidden');
+        document.getElementById('submitSection').classList.add('hidden');
+    }
+
+    /**
+     * विस्तृत परिणाम प्रदर्शित करता है (PDF Mode/Print-friendly)।
+     */
+    function displayResults(score, totalQuestions, timeTaken, attemptedCount, incorrectCount, unattemptedCount) {
+        let resultHTML = `
+            <div class="quiz-card result-container p-6 bg-blue-50 border-t-8 border-blue-600">
+                <h2 class="text-3xl font-extrabold text-blue-800 mb-2">परीक्षा परिणाम</h2>
+                <p class="text-gray-600 mb-4">बधाई हो! आपने अपनी परीक्षा सफलतापूर्वक पूरी कर ली है।</p>
+                
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center mb-6">
+                    <div class="p-3 bg-blue-100 rounded-lg">
+                        <p class="text-3xl font-bold text-blue-700">${score}/${totalQuestions}</p>
+                        <p class="text-sm font-semibold text-blue-
